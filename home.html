@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Home</title>
+  <script src="script.js" defer></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen p-4" onload="loadHome()">
+
+<div class="max-w-2xl mx-auto">
+
+  <!-- Navbar -->
+  <nav class="bg-white shadow-md rounded-md flex items-center justify-between p-4 mb-6 sticky top-0 z-50">
+    <h1 class="text-2xl font-bold text-blue-600">VibeStream</h1>
+    <div class="flex items-center space-x-4">
+      <input type="text" id="searchInput" placeholder="Search posts..."
+        onkeyup="displayFeed()" 
+        class="border rounded-full p-2 px-4 focus:outline-none focus:ring-2 focus:ring-blue-400"/>
+      <span id="userName" class="font-semibold text-gray-700"></span>
+      <button onclick="logout()" class="bg-red-500 px-3 py-1 rounded-full text-white hover:bg-red-600 transition">Logout</button>
+    </div>
+  </nav>
+
+  <!-- Create Post -->
+  <section class="bg-white p-6 rounded-lg shadow-md mb-6">
+    <textarea id="postText" class="w-full border rounded-lg p-3 mb-3 focus:outline-none focus:ring-2 focus:ring-blue-400" placeholder="What's on your mind?"></textarea>
+    <input type="file" id="postImage" accept="image/*" class="mb-3"/>
+    <button onclick="addPost()" class="bg-blue-600 px-5 py-2 rounded-full text-white hover:bg-blue-700 transition">Post</button>
+  </section>
+
+  <!-- Filters Section -->
+  <section class="bg-white p-4 rounded-lg shadow-md mb-6 flex space-x-2">
+    <select id="sortFilter" onchange="displayFeed()" class="border rounded-full p-2 focus:outline-none focus:ring-2 focus:ring-blue-400">
+      <option value="latest">Latest First</option>
+      <option value="oldest">Oldest First</option>
+      <option value="mostLiked">Most Liked</option>
+    </select>
+  </section>
+
+  <!-- Feed -->
+  <div id="feed" class="space-y-4"></div>
+
+</div>
+</body>
+</html>

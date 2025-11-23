@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Login</title>
+  <script src="script.js" defer></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-white flex justify-center items-center min-h-screen">
+  <div class="bg-gray-800 p-8 rounded-lg w-96 shadow-lg">
+    <h2 class="text-3xl font-bold mb-6 text-center">Login</h2>
+
+    <input id="li-username" type="text" placeholder="Username or Email"
+      class="w-full mb-4 p-3 rounded bg-gray-700 focus:outline-none" />
+
+    <input id="li-password" type="password" placeholder="Password"
+      class="w-full mb-4 p-3 rounded bg-gray-700 focus:outline-none" />
+
+    <button onclick="login()"
+      class="w-full bg-blue-600 hover:bg-blue-700 p-3 rounded text-white font-bold">
+      Login
+    </button>
+
+    <p class="mt-4 text-sm text-center">
+      Don't have an account?
+      <a href="signup.html" class="text-blue-400">Sign Up</a>
+    </p>
+  </div>
+</body>
+</html>

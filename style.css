@@ -1,0 +1,11 @@
+.inputBox {
+  width: 100%;
+  border: 1px solid #d1d5db;
+  padding: 10px;
+  border-radius: 6px;
+  outline: none;
+}
+
+.inputBox:focus {
+  border-color: #3b82f6;
+}
