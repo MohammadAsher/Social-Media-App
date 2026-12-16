@@ -2,45 +2,582 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Home</title>
-  <script src="script.js" defer></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VibeStream — Home Feed</title>
+  <meta name="description" content="Explore your VibeStream feed, share updates and photography, and connect with creators.">
+  <meta name="theme-color" content="#F4F6FA" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#07080B" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" href="/favicon.svg">
+  <script>
+    (function() {
+      const saved = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Plus Jakarta Sans"', 'sans-serif'],
+            sans: ['"DM Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
 </head>
-<body class="bg-gray-100 min-h-screen p-4" onload="loadHome()">
+<body class="min-h-screen bg-[#F4F6FA] dark:bg-[#07080B] text-slate-900 dark:text-zinc-50 antialiased selection:bg-blue-600 selection:text-white" onload="loadHome()">
 
-<div class="max-w-2xl mx-auto">
+  <!-- Toast Notification Stack -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[80] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-  <!-- Navbar -->
-  <nav class="bg-white shadow-md rounded-md flex items-center justify-between p-4 mb-6 sticky top-0 z-50">
-    <h1 class="text-2xl font-bold text-blue-600">VibeStream</h1>
-    <div class="flex items-center space-x-4">
-      <input type="text" id="searchInput" placeholder="Search posts..."
-        onkeyup="displayFeed()" 
-        class="border rounded-full p-2 px-4 focus:outline-none focus:ring-2 focus:ring-blue-400"/>
-      <span id="userName" class="font-semibold text-gray-700"></span>
-      <button onclick="logout()" class="bg-red-500 px-3 py-1 rounded-full text-white hover:bg-red-600 transition">Logout</button>
-    </div>
+  <!-- App Shell Container -->
+  <div class="max-w-[1280px] mx-auto flex min-h-screen">
+
+    <!-- Left Desktop/Tablet Sidebar -->
+    <aside class="hidden md:flex flex-col justify-between w-[76px] xl:w-[252px] shrink-0 sticky top-0 h-screen py-5 px-3 xl:px-5 select-none">
+      <div class="space-y-6">
+        <!-- Brand Wordmark -->
+        <button type="button" onclick="switchView('feed')" class="flex items-center gap-3 px-2 py-1.5 rounded-xl hover:bg-white/70 dark:hover:bg-[#101116] transition-colors w-full xl:w-auto justify-center xl:justify-start">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-600/20 shrink-0">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+            </svg>
+          </div>
+          <span class="hidden xl:inline font-display text-xl font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap">VibeStream</span>
+        </button>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Primary navigation" class="space-y-1">
+          <button type="button" data-nav="feed" onclick="switchView('feed')"
+            class="nav-item w-full min-h-[44px] flex items-center justify-center xl:justify-start gap-3.5 px-3 py-2.5 rounded-xl font-display text-[15px] font-semibold transition-all duration-150 active:scale-[0.98] whitespace-nowrap">
+            <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+            </svg>
+            <span class="hidden xl:inline">Home</span>
+          </button>
+
+          <button type="button" data-nav="explore" onclick="switchView('explore')"
+            class="nav-item w-full min-h-[44px] flex items-center justify-center xl:justify-start gap-3.5 px-3 py-2.5 rounded-xl font-display text-[15px] font-medium transition-all duration-150 active:scale-[0.98] whitespace-nowrap">
+            <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+            </svg>
+            <span class="hidden xl:inline">Explore</span>
+          </button>
+
+          <button type="button" data-nav="notifications" onclick="switchView('notifications')"
+            class="nav-item relative w-full min-h-[44px] flex items-center justify-center xl:justify-start gap-3.5 px-3 py-2.5 rounded-xl font-display text-[15px] font-medium transition-all duration-150 active:scale-[0.98] whitespace-nowrap">
+            <div class="relative shrink-0">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
+              </svg>
+              <span id="sidebarNotifBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-mono-nums font-bold flex items-center justify-center">0</span>
+            </div>
+            <span class="hidden xl:inline">Notifications</span>
+          </button>
+
+          <button type="button" data-nav="bookmarks" onclick="switchView('bookmarks')"
+            class="nav-item w-full min-h-[44px] flex items-center justify-center xl:justify-start gap-3.5 px-3 py-2.5 rounded-xl font-display text-[15px] font-medium transition-all duration-150 active:scale-[0.98] whitespace-nowrap">
+            <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z" />
+            </svg>
+            <span class="hidden xl:inline">Bookmarks</span>
+          </button>
+
+          <button type="button" data-nav="profile" onclick="openMyProfile()"
+            class="nav-item w-full min-h-[44px] flex items-center justify-center xl:justify-start gap-3.5 px-3 py-2.5 rounded-xl font-display text-[15px] font-medium transition-all duration-150 active:scale-[0.98] whitespace-nowrap">
+            <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+            </svg>
+            <span class="hidden xl:inline">Profile</span>
+          </button>
+        </nav>
+
+        <!-- Primary Create CTA -->
+        <button type="button" onclick="openCreatePostModal()"
+          class="w-full min-h-[46px] flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-display font-semibold text-sm shadow-md shadow-blue-600/20 active:scale-[0.97] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+          <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          <span class="hidden xl:inline whitespace-nowrap">Create Post</span>
+        </button>
+      </div>
+
+      <!-- Sidebar Footer: Theme + Current User + Logout -->
+      <div class="space-y-2 pt-4 border-t border-slate-200/80 dark:border-[#22242E]">
+        <button type="button" onclick="toggleTheme()"
+          class="w-full min-h-[44px] flex items-center justify-center xl:justify-start gap-3 px-3 py-2 rounded-xl text-slate-600 dark:text-zinc-400 hover:bg-white dark:hover:bg-[#101116] hover:text-slate-900 dark:hover:text-zinc-100 text-sm font-medium transition-colors whitespace-nowrap">
+          <svg class="w-5 h-5 hidden dark:block shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" />
+          </svg>
+          <svg class="w-5 h-5 block dark:hidden shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" />
+          </svg>
+          <span class="hidden xl:inline" id="themeLabel">Switch Theme</span>
+        </button>
+
+        <div class="flex items-center justify-center xl:justify-between gap-2 p-2 rounded-xl bg-white dark:bg-[#101116] border border-slate-200 dark:border-[#22242E] surface-card">
+          <button type="button" onclick="openMyProfile()" class="flex items-center gap-2.5 min-w-0 text-left group">
+            <div id="sidebarAvatar" class="w-8 h-8 rounded-full bg-blue-600 text-white text-xs font-display font-bold flex items-center justify-center shrink-0"></div>
+            <div class="hidden xl:block min-w-0">
+              <p id="userName" class="font-display text-sm font-semibold text-slate-900 dark:text-zinc-100 truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors"></p>
+              <p id="sidebarHandle" class="text-xs text-slate-500 dark:text-zinc-500 truncate"></p>
+            </div>
+          </button>
+          <button type="button" onclick="logout()" title="Sign out" aria-label="Sign out"
+            class="hidden xl:flex min-w-[36px] min-h-[36px] items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors shrink-0">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Center Feed / View Column -->
+    <main class="flex-1 min-w-0 md:border-x border-slate-200/80 dark:border-[#22242E] pb-20 md:pb-12">
+
+      <!-- Sticky Glassmorphic Top Header (54px tall, single-row 3-zone) -->
+      <header class="sticky top-0 z-30 h-[54px] px-4 sm:px-6 flex items-center justify-between gap-4 bg-white/80 dark:bg-[#07080B]/80 backdrop-blur-xl border-b border-slate-200/80 dark:border-[#22242E]">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button type="button" onclick="switchView('feed')" class="md:hidden w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white shrink-0 shadow-sm">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+            </svg>
+          </button>
+          <h1 id="viewTitle" class="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white truncate">Home</h1>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Mobile Search Toggle -->
+          <button type="button" onclick="toggleMobileSearch()" aria-label="Search posts"
+            class="lg:hidden min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-900 active:scale-95 transition-all">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+            </svg>
+          </button>
+
+          <!-- Mobile Theme Toggle -->
+          <button type="button" onclick="toggleTheme()" aria-label="Toggle theme"
+            class="md:hidden min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-900 active:scale-95 transition-all">
+            <svg class="w-5 h-5 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" />
+            </svg>
+            <svg class="w-5 h-5 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" />
+            </svg>
+          </button>
+
+          <!-- Mobile Logout -->
+          <button type="button" onclick="logout()" aria-label="Sign out"
+            class="xl:hidden min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-600 dark:text-zinc-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-zinc-900 active:scale-95 transition-all">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Collapsible Mobile/Tablet Search Bar -->
+      <div id="mobileSearchBar" class="hidden lg:hidden px-4 py-3 bg-white dark:bg-zinc-900 border-b border-slate-200 dark:border-zinc-800">
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+          </svg>
+          <input type="text" id="mobileSearchInput" placeholder="Search posts, tags, or creators..."
+            oninput="syncSearchFromMobile(this.value)"
+            class="w-full h-10 pl-10 pr-9 rounded-xl bg-slate-100 dark:bg-zinc-950 border border-transparent focus:border-blue-500 text-sm text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 focus:outline-none transition-all" />
+          <button type="button" onclick="clearSearch()" id="mobileSearchClear" class="hidden absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- VIEW 1: HOME FEED -->
+      <section id="view-feed" class="max-w-[640px] mx-auto px-4 sm:px-6 pt-5 space-y-5">
+
+        <!-- Frictionless Quick Composer -->
+        <div class="bg-white dark:bg-[#101116] border border-slate-200 dark:border-[#22242E] rounded-2xl p-4 sm:p-5 surface-card">
+          <div class="flex gap-3.5">
+            <div id="composerAvatar" class="w-10 h-10 rounded-full bg-blue-600 text-white text-xs font-display font-bold flex items-center justify-center shrink-0"></div>
+            <div class="flex-1 min-w-0">
+              <textarea id="postText" rows="2" maxlength="500"
+                oninput="handleComposerInput(this, 'composerCount')"
+                placeholder="Share a thought, photo, or update..."
+                class="w-full bg-transparent text-[15px] leading-relaxed text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 resize-none focus:outline-none"></textarea>
+
+              <!-- Live Image Preview -->
+              <div id="composerPreviewWrap" class="hidden relative mt-2 mb-3 rounded-xl overflow-hidden border border-slate-200 dark:border-[#22242E] bg-slate-100 dark:bg-[#07080B]">
+                <img id="composerPreviewImg" src="" alt="Selected attachment preview" class="w-full max-h-72 object-cover" />
+                <button type="button" onclick="clearComposerImage()" aria-label="Remove attachment"
+                  class="absolute top-2.5 right-2.5 min-w-[36px] min-h-[36px] rounded-full bg-zinc-950/75 hover:bg-zinc-950 text-white flex items-center justify-center backdrop-blur-sm active:scale-95 transition-all">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+
+              <div class="flex items-center justify-between pt-3 mt-2 border-t border-slate-100 dark:border-[#22242E]">
+                <div class="flex items-center gap-1">
+                  <label for="postImage"
+                    class="min-h-[40px] px-3 rounded-xl inline-flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-zinc-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 cursor-pointer transition-colors">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+                    </svg>
+                    <span>Photo</span>
+                  </label>
+                  <input type="file" id="postImage" accept="image/*" class="hidden" onchange="previewComposerFile(this, 'composerPreviewWrap', 'composerPreviewImg')" />
+
+                  <button type="button" onclick="insertTag('#vibes')"
+                    class="min-h-[40px] px-2.5 rounded-xl text-xs font-medium text-slate-500 dark:text-zinc-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-[#181A22] transition-colors">
+                    #Tag
+                  </button>
+                </div>
+
+                <div class="flex items-center gap-3">
+                  <span id="composerCount" class="text-xs font-mono-nums text-slate-400 dark:text-zinc-500">0/500</span>
+                  <button type="button" onclick="addPost()"
+                    class="min-h-[40px] px-5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-display font-semibold text-sm active:scale-95 transition-all duration-150 shadow-sm shadow-blue-600/20">
+                    Post
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Feed Sort & Filter Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex items-center p-1 rounded-xl bg-[#EEF2F7] dark:bg-[#101116] border border-slate-200/80 dark:border-[#22242E]" role="tablist" aria-label="Sort posts">
+            <button type="button" data-sort="latest" onclick="setSortFilter('latest')"
+              class="sort-tab min-h-[34px] px-3.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap">Latest</button>
+            <button type="button" data-sort="mostLiked" onclick="setSortFilter('mostLiked')"
+              class="sort-tab min-h-[34px] px-3.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap">Popular</button>
+            <button type="button" data-sort="oldest" onclick="setSortFilter('oldest')"
+              class="sort-tab min-h-[34px] px-3.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap">Oldest</button>
+          </div>
+
+          <!-- Hidden/synced select preserved for compatibility -->
+          <select id="sortFilter" onchange="displayFeed()" class="sr-only" aria-label="Sort order">
+            <option value="latest">Latest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="mostLiked">Most Liked</option>
+          </select>
+
+          <div id="activeSearchBanner" class="hidden items-center gap-2 text-xs text-slate-600 dark:text-zinc-300">
+            <span>Filtering: <strong id="activeSearchQuery" class="font-semibold text-slate-900 dark:text-white"></strong></span>
+            <button type="button" onclick="clearSearch()" class="text-blue-600 dark:text-blue-400 hover:underline font-medium">Clear</button>
+          </div>
+        </div>
+
+        <!-- Feed Stream -->
+        <div id="feed" class="space-y-4"></div>
+      </section>
+
+      <!-- VIEW 2: EXPLORE -->
+      <section id="view-explore" class="hidden max-w-[640px] mx-auto px-4 sm:px-6 pt-5 space-y-5">
+        <div class="bg-white dark:bg-[#101116] border border-slate-200 dark:border-[#22242E] rounded-2xl p-4 sm:p-5 space-y-4 surface-card">
+          <div>
+            <h2 class="font-display text-lg font-bold text-slate-900 dark:text-white">Discover community posts</h2>
+            <p class="text-sm text-slate-500 dark:text-zinc-400">Browse visual highlights, trending hashtags, and active creators.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5" id="exploreFilterChips">
+            <button type="button" onclick="setExploreFilter('all')" data-explore-chip="all" class="explore-chip min-h-[36px] px-3.5 rounded-xl text-xs font-semibold transition-all">All Posts</button>
+            <button type="button" onclick="setExploreFilter('media')" data-explore-chip="media" class="explore-chip min-h-[36px] px-3.5 rounded-xl text-xs font-semibold transition-all">Photos</button>
+            <button type="button" onclick="setExploreFilter('popular')" data-explore-chip="popular" class="explore-chip min-h-[36px] px-3.5 rounded-xl text-xs font-semibold transition-all">Top Liked</button>
+          </div>
+        </div>
+        <div id="exploreContent" class="space-y-4"></div>
+      </section>
+
+      <!-- VIEW 3: NOTIFICATIONS -->
+      <section id="view-notifications" class="hidden max-w-[640px] mx-auto px-4 sm:px-6 pt-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="font-display text-lg font-bold text-slate-900 dark:text-white">Activity</h2>
+            <p class="text-xs text-slate-500 dark:text-zinc-400">Likes, comments, and new followers on your profile.</p>
+          </div>
+          <button type="button" onclick="markAllNotificationsRead()"
+            class="min-h-[36px] px-3 rounded-xl text-xs font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors">
+            Mark all read
+          </button>
+        </div>
+        <div id="notificationsList" class="space-y-2.5"></div>
+      </section>
+
+      <!-- VIEW 4: BOOKMARKS -->
+      <section id="view-bookmarks" class="hidden max-w-[640px] mx-auto px-4 sm:px-6 pt-5 space-y-4">
+        <div>
+          <h2 class="font-display text-lg font-bold text-slate-900 dark:text-white">Saved Posts</h2>
+          <p class="text-xs text-slate-500 dark:text-zinc-400">Posts you bookmarked for quick reference.</p>
+        </div>
+        <div id="bookmarksList" class="space-y-4"></div>
+      </section>
+
+      <!-- VIEW 5: USER PROFILE -->
+      <section id="view-profile" class="hidden max-w-[640px] mx-auto px-4 sm:px-6 pt-5 space-y-5">
+        <div id="profileContainer"></div>
+      </section>
+
+    </main>
+
+    <!-- Right Contextual Discovery Rail (Desktop lg+) -->
+    <aside class="hidden lg:block w-[310px] xl:w-[340px] shrink-0 py-5 pl-6 pr-4 xl:pr-6">
+      <div class="sticky top-5 space-y-5">
+        <!-- Canonical Desktop Search Input -->
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 dark:text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+          </svg>
+          <input type="text" id="searchInput" placeholder="Search posts or people..."
+            oninput="handleSearchInput(this.value)"
+            class="w-full h-11 pl-10 pr-9 rounded-2xl bg-white dark:bg-[#101116] border border-slate-200 dark:border-[#22242E] text-sm text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 surface-card focus:outline-none focus:border-blue-600 dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-600/12 transition-all" />
+          <button type="button" onclick="clearSearch()" id="desktopSearchClear" aria-label="Clear search"
+            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Creators in Community -->
+        <div class="bg-white dark:bg-[#101116] border border-slate-200 dark:border-[#22242E] rounded-2xl p-4 surface-card">
+          <div class="flex items-center justify-between mb-3.5">
+            <h3 class="font-display text-sm font-bold text-slate-900 dark:text-white">Creators to follow</h3>
+            <button type="button" onclick="switchView('explore')" class="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline">See all</button>
+          </div>
+          <div id="suggestedCreators" class="space-y-3"></div>
+        </div>
+
+        <!-- Trending Topics -->
+        <div class="bg-white dark:bg-[#101116] border border-slate-200 dark:border-[#22242E] rounded-2xl p-4 surface-card">
+          <h3 class="font-display text-sm font-bold text-slate-900 dark:text-white mb-3">Trending topics</h3>
+          <div id="trendingTopics" class="space-y-2"></div>
+        </div>
+
+        <p class="px-2 text-xs text-slate-400 dark:text-zinc-600">
+          VibeStream · Clean social publishing
+        </p>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Mobile Fixed Bottom Tab Bar (58px tall, thumb-friendly) -->
+  <nav aria-label="Mobile navigation" class="md:hidden fixed bottom-0 left-0 right-0 z-40 h-[58px] pb-safe bg-white/85 dark:bg-[#07080B]/85 backdrop-blur-xl border-t border-slate-200/80 dark:border-[#22242E] grid grid-cols-5 items-center px-1">
+    <button type="button" data-mobile-nav="feed" onclick="switchView('feed')"
+      class="mobile-nav-item min-h-[44px] flex flex-col items-center justify-center gap-0.5 transition-colors">
+      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+      </svg>
+      <span class="text-[10px] font-medium">Home</span>
+    </button>
+
+    <button type="button" data-mobile-nav="explore" onclick="switchView('explore')"
+      class="mobile-nav-item min-h-[44px] flex flex-col items-center justify-center gap-0.5 transition-colors">
+      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+      </svg>
+      <span class="text-[10px] font-medium">Explore</span>
+    </button>
+
+    <button type="button" onclick="openCreatePostModal()" aria-label="Create new post"
+      class="min-h-[44px] flex items-center justify-center">
+      <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-600/25 active:scale-95 transition-transform">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+      </span>
+    </button>
+
+    <button type="button" data-mobile-nav="notifications" onclick="switchView('notifications')"
+      class="mobile-nav-item relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 transition-colors">
+      <div class="relative">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
+        </svg>
+        <span id="mobileNotifBadge" class="hidden absolute -top-1 -right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-600 text-white text-[9px] font-mono-nums font-bold flex items-center justify-center">0</span>
+      </div>
+      <span class="text-[10px] font-medium">Alerts</span>
+    </button>
+
+    <button type="button" data-mobile-nav="profile" onclick="openMyProfile()"
+      class="mobile-nav-item min-h-[44px] flex flex-col items-center justify-center gap-0.5 transition-colors">
+      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+      </svg>
+      <span class="text-[10px] font-medium">Profile</span>
+    </button>
   </nav>
 
-  <!-- Create Post -->
-  <section class="bg-white p-6 rounded-lg shadow-md mb-6">
-    <textarea id="postText" class="w-full border rounded-lg p-3 mb-3 focus:outline-none focus:ring-2 focus:ring-blue-400" placeholder="What's on your mind?"></textarea>
-    <input type="file" id="postImage" accept="image/*" class="mb-3"/>
-    <button onclick="addPost()" class="bg-blue-600 px-5 py-2 rounded-full text-white hover:bg-blue-700 transition">Post</button>
-  </section>
+  <!-- MODAL: Create Post -->
+  <div id="createPostModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-sm p-0 sm:p-4" onclick="if(event.target===this) closeCreatePostModal()">
+    <div class="w-full sm:max-w-lg bg-white dark:bg-[#101116] border border-slate-200 dark:border-[#22242E] rounded-t-3xl sm:rounded-2xl shadow-2xl animate-sheet-up sm:animate-modal-in overflow-hidden">
+      <div class="sm:hidden w-10 h-1.5 bg-slate-300 dark:bg-zinc-700 rounded-full mx-auto mt-3"></div>
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-[#22242E]">
+        <h3 class="font-display text-base font-bold text-slate-900 dark:text-white">Create Post</h3>
+        <button type="button" onclick="closeCreatePostModal()" aria-label="Close modal"
+          class="min-w-[36px] min-h-[36px] rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-[#181A22] transition-colors">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
 
-  <!-- Filters Section -->
-  <section class="bg-white p-4 rounded-lg shadow-md mb-6 flex space-x-2">
-    <select id="sortFilter" onchange="displayFeed()" class="border rounded-full p-2 focus:outline-none focus:ring-2 focus:ring-blue-400">
-      <option value="latest">Latest First</option>
-      <option value="oldest">Oldest First</option>
-      <option value="mostLiked">Most Liked</option>
-    </select>
-  </section>
+      <div class="p-5 space-y-4">
+        <textarea id="modalPostText" rows="4" maxlength="500"
+          oninput="handleComposerInput(this, 'modalComposerCount')"
+          placeholder="What do you want to share?"
+          class="w-full bg-[#F4F6FA] dark:bg-[#07080B] border border-slate-200 dark:border-[#22242E] rounded-xl p-3.5 text-[15px] leading-relaxed text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 dark:focus:border-blue-500 resize-none"></textarea>
 
-  <!-- Feed -->
-  <div id="feed" class="space-y-4"></div>
+        <div id="modalPreviewWrap" class="hidden relative rounded-xl overflow-hidden border border-slate-200 dark:border-[#22242E] bg-slate-100 dark:bg-[#07080B]">
+          <img id="modalPreviewImg" src="" alt="Upload preview" class="w-full max-h-64 object-cover" />
+          <button type="button" onclick="clearModalImage()" aria-label="Remove image"
+            class="absolute top-2.5 right-2.5 min-w-[36px] min-h-[36px] rounded-full bg-zinc-950/75 text-white flex items-center justify-center active:scale-95 transition-all">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
 
-</div>
+        <div class="flex items-center justify-between pt-2">
+          <label for="modalPostImage"
+            class="min-h-[40px] px-3.5 rounded-xl inline-flex items-center gap-2 text-xs font-medium bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200 hover:bg-slate-200 dark:hover:bg-zinc-700 cursor-pointer transition-colors">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+            </svg>
+            <span>Add Photo</span>
+          </label>
+          <input type="file" id="modalPostImage" accept="image/*" class="hidden" onchange="previewComposerFile(this, 'modalPreviewWrap', 'modalPreviewImg')" />
+
+          <div class="flex items-center gap-3">
+            <span id="modalComposerCount" class="text-xs font-mono-nums text-slate-400">0/500</span>
+            <button type="button" onclick="submitModalPost()"
+              class="min-h-[42px] px-6 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-display font-semibold text-sm shadow-sm shadow-blue-600/20 active:scale-95 transition-all">
+              Publish
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DRAWER / BOTTOM SHEET: Comments -->
+  <div id="commentsDrawer" class="hidden fixed inset-0 z-50 flex items-end md:items-stretch md:justify-end bg-black/55 backdrop-blur-sm" onclick="if(event.target===this) closeComments()">
+    <div class="w-full md:w-[440px] max-h-[88vh] md:max-h-screen bg-white dark:bg-[#101116] border-t md:border-t-0 md:border-l border-slate-200 dark:border-[#22242E] rounded-t-3xl md:rounded-none flex flex-col shadow-2xl animate-sheet-up md-animate-drawer-in">
+      <div class="md:hidden w-10 h-1.5 bg-slate-300 dark:bg-zinc-700 rounded-full mx-auto mt-3 shrink-0"></div>
+
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-[#22242E] shrink-0">
+        <div>
+          <h3 class="font-display text-base font-bold text-slate-900 dark:text-white">Comments</h3>
+          <p id="commentsSubtitle" class="text-xs text-slate-500 dark:text-zinc-400"></p>
+        </div>
+        <button type="button" onclick="closeComments()" aria-label="Close comments"
+          class="min-w-[36px] min-h-[36px] rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-[#181A22] transition-colors">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Parent Post Summary + Comment Thread -->
+      <div id="commentsBody" class="flex-1 overflow-y-auto px-5 py-4 space-y-4"></div>
+
+      <!-- Quick Emoji Bar + Sticky Comment Input -->
+      <div class="p-4 border-t border-slate-100 dark:border-[#22242E] bg-white dark:bg-[#101116] shrink-0 pb-safe space-y-2.5">
+        <div class="flex items-center gap-1.5">
+          <span class="text-[11px] text-slate-400 dark:text-zinc-500 mr-1">Quick:</span>
+          <button type="button" onclick="quickReactComment('❤️')" class="px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-[#181A22] text-sm transition-transform active:scale-90">❤️</button>
+          <button type="button" onclick="quickReactComment('🔥')" class="px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-[#181A22] text-sm transition-transform active:scale-90">🔥</button>
+          <button type="button" onclick="quickReactComment('👏')" class="px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-[#181A22] text-sm transition-transform active:scale-90">👏</button>
+          <button type="button" onclick="quickReactComment('✨')" class="px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-[#181A22] text-sm transition-transform active:scale-90">✨</button>
+          <button type="button" onclick="quickReactComment('😂')" class="px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-[#181A22] text-sm transition-transform active:scale-90">😂</button>
+        </div>
+        <form onsubmit="event.preventDefault(); submitComment();" class="flex items-center gap-2">
+          <input id="commentInput" type="text" placeholder="Write a reply..."
+            class="flex-1 h-11 px-3.5 rounded-xl bg-[#F4F6FA] dark:bg-[#07080B] border border-slate-200 dark:border-[#22242E] text-sm text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 dark:focus:border-blue-500" />
+          <button type="submit"
+            class="min-h-[44px] px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-display font-semibold text-sm shadow-sm shadow-blue-600/20 active:scale-95 transition-all shrink-0">
+            Reply
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Edit Profile -->
+  <div id="editProfileModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-sm p-0 sm:p-4" onclick="if(event.target===this) closeEditProfileModal()">
+    <div class="w-full sm:max-w-md bg-white dark:bg-[#101116] border border-slate-200 dark:border-[#22242E] rounded-t-3xl sm:rounded-2xl shadow-2xl animate-sheet-up sm:animate-modal-in overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-[#22242E]">
+        <h3 class="font-display text-base font-bold text-slate-900 dark:text-white">Edit Profile</h3>
+        <button type="button" onclick="closeEditProfileModal()" aria-label="Close"
+          class="min-w-[36px] min-h-[36px] rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form onsubmit="event.preventDefault(); saveProfileChanges();" class="p-5 space-y-4">
+        <div>
+          <label for="editDisplayName" class="block text-xs font-semibold text-slate-600 dark:text-zinc-400 mb-1.5">Display Name</label>
+          <input id="editDisplayName" type="text" maxlength="40" placeholder="Your display name"
+            class="w-full h-11 px-3.5 rounded-xl bg-[#F4F6FA] dark:bg-[#07080B] border border-slate-200 dark:border-[#22242E] text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-blue-600" />
+        </div>
+        <div>
+          <label for="editBio" class="block text-xs font-semibold text-slate-600 dark:text-zinc-400 mb-1.5">Bio</label>
+          <textarea id="editBio" rows="3" maxlength="160" placeholder="Tell people a bit about yourself..."
+            class="w-full p-3.5 rounded-xl bg-[#F4F6FA] dark:bg-[#07080B] border border-slate-200 dark:border-[#22242E] text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-blue-600 resize-none"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-zinc-400 mb-2">Cover Banner Theme</label>
+          <div class="grid grid-cols-4 gap-2" id="coverThemePicker">
+            <button type="button" onclick="selectCoverTheme('ocean')" data-cover="ocean" class="cover-choice h-10 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 ring-offset-2 dark:ring-offset-[#101116]"></button>
+            <button type="button" onclick="selectCoverTheme('slate')" data-cover="slate" class="cover-choice h-10 rounded-xl bg-gradient-to-r from-slate-800 to-zinc-700 ring-offset-2 dark:ring-offset-[#101116]"></button>
+            <button type="button" onclick="selectCoverTheme('emerald')" data-cover="emerald" class="cover-choice h-10 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 ring-offset-2 dark:ring-offset-[#101116]"></button>
+            <button type="button" onclick="selectCoverTheme('rose')" data-cover="rose" class="cover-choice h-10 rounded-xl bg-gradient-to-r from-rose-600 to-amber-500 ring-offset-2 dark:ring-offset-[#101116]"></button>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeEditProfileModal()" class="min-h-[42px] px-4 rounded-xl text-sm font-medium text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-[#181A22]">Cancel</button>
+          <button type="submit" class="min-h-[42px] px-5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-display font-semibold text-sm shadow-sm shadow-blue-600/20 active:scale-95 transition-all">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Delete Confirmation -->
+  <div id="deleteConfirmModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-black/55 backdrop-blur-sm p-4" onclick="if(event.target===this) closeDeleteModal()">
+    <div class="w-full max-w-sm bg-white dark:bg-[#101116] border border-slate-200 dark:border-[#22242E] rounded-2xl p-6 shadow-2xl animate-modal-in">
+      <h3 class="font-display text-lg font-bold text-slate-900 dark:text-white mb-1.5">Delete this post?</h3>
+      <p class="text-sm text-slate-500 dark:text-zinc-400 mb-5">This will permanently remove the post and all its comments from your feed.</p>
+      <div class="flex justify-end gap-2.5">
+        <button type="button" onclick="closeDeleteModal()" class="min-h-[42px] px-4 rounded-xl text-sm font-medium text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-[#181A22] transition-colors">Cancel</button>
+        <button type="button" onclick="confirmDeletePost()" class="min-h-[42px] px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-display font-semibold text-sm active:scale-95 transition-all">Delete Post</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Media Lightbox -->
+  <div id="mediaLightbox" class="hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/90 backdrop-blur-sm p-4" onclick="closeLightbox()">
+    <button type="button" onclick="closeLightbox()" aria-label="Close image preview"
+      class="absolute top-4 right-4 min-w-[44px] min-h-[44px] rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors">
+      <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+      </svg>
+    </button>
+    <img id="lightboxImg" src="" alt="Full resolution preview" class="max-w-full max-h-[88vh] rounded-2xl object-contain shadow-2xl" onclick="event.stopPropagation()" />
+  </div>
+
 </body>
 </html>
